@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juego de memoria</title>
+<style>
+  * { box-sizing:border-box; margin:0; }
+  body { background:#0f5c4d; color:#fff; font-family:Verdana, sans-serif; text-align:center; padding:30px 16px; }
+  h1 { font-size:clamp(1.8rem,7vw,3rem); margin-bottom:8px; }
+  #estado { min-height:1.5em; margin-bottom:20px; }
+  #tablero { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; max-width:420px; margin:0 auto 24px; }
+  .carta { aspect-ratio:1; font-size:clamp(1.8rem,9vw,2.8rem); border:0; border-radius:12px; background:#ffcf4a; cursor:pointer; }
+  .carta.abierta { background:#fff; }
+  .carta.lista { background:#a8e6c1; }
+  button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+  #nuevo { font:inherit; padding:10px 22px; border:2px solid #fff; border-radius:99px; background:transparent; color:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+  <h1>Juego de memoria</h1>
+  <p id="estado" aria-live="polite"></p>
+  <div id="tablero"></div>
+  <button id="nuevo">Jugar de nuevo</button>
+
+<script>
+  const figuras = ["🐸","🦊","🐙","🦉","🐝","🐢","🦋","🐳"];
+  const tablero = document.getElementById("tablero");
+  const estado = document.getElementById("estado");
+  let abiertas = [], intentos = 0, pares = 0, espera;
+
+  function iniciar() {
+    clearTimeout(espera);
+    abiertas = []; intentos = 0; pares = 0;
+    estado.textContent = "Encuentra las 8 parejas.";
+    tablero.innerHTML = "";
+
+    // mezclar (algoritmo de Fisher-Yates)
+    const mazo = [...figuras, ...figuras];
+    for (let i = mazo.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [mazo[i], mazo[j]] = [mazo[j], mazo[i]];
+    }
+
+    mazo.forEach(figura => {
+      const carta = document.createElement("button");
+      carta.className = "carta";
+      carta.setAttribute("aria-label", "Carta oculta");
+      carta.onclick = () => voltear(carta, figura);
+      tablero.appendChild(carta);
+    });
+  }
+
+  function voltear(carta, figura) {
+    if (abiertas.length === 2 || carta.textContent) return;
+    carta.textContent = figura;
+    carta.setAttribute("aria-label", figura);
+    carta.classList.add("abierta");
+    abiertas.push(carta);
+    if (abiertas.length < 2) return;
+
+    intentos++;
+    const [a, b] = abiertas;
+    if (a.textContent === b.textContent) {
+      a.classList.add("lista");
+      b.classList.add("lista");
+      abiertas = [];
+      pares++;
+      estado.textContent = pares === figuras.length
+        ? "¡Ganaste en " + intentos + " intentos!"
+        : "Parejas: " + pares + " · Intentos: " + intentos;
+    } else {
+      estado.textContent = "Parejas: " + pares + " · Intentos: " + intentos;
+      espera = setTimeout(() => {
+        abiertas.forEach(c => {
+          c.textContent = "";
+          c.classList.remove("abierta");
+          c.setAttribute("aria-label", "Carta oculta");
+        });
+        abiertas = [];
+      }, 800);
+    }
+  }
+
+  document.getElementById("nuevo").onclick = iniciar;
+  iniciar();
+</script>
+</body>
+</html>
